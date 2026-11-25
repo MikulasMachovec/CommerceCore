@@ -12,6 +12,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      hibernate:
+        JDBC:
+          time_zone: UTC
 
   flyway:
     enabled: true
