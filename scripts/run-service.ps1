@@ -20,6 +20,16 @@ if (-not (Test-Path $envFile)) {
     throw ".env file not found: $envFile"
 }
 
+# JWT key paths for User Service
+if ($Service -eq "user-service") {
+    $env:JWT_PRIVATE_KEY_PATH = Join-Path `
+        $projectRoot "secrets\jwt\private.pem"
+
+    $env:JWT_PUBLIC_KEY_PATH = Join-Path `
+        $projectRoot "secrets\jwt\public.pem"
+}
+
+
 # Load environment variables
 foreach ($line in Get-Content $envFile) {
     $line = $line.Trim()

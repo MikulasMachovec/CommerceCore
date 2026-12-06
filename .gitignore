@@ -45,3 +45,7 @@ logs/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Local JWT signing keys and other secrets
+/secrets/
+/GenerateRsaKeys.java
