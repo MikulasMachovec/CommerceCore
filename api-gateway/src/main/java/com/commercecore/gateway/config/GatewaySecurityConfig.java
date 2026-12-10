@@ -24,7 +24,8 @@ public class GatewaySecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(
                                 "/auth/**",
-                                "/actuator/health"
+                                "/actuator/health",
+                                "/swagger-ui/**"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )
