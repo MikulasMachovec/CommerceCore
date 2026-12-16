@@ -16,7 +16,6 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.util.Optional;
 
-import com.commercecore.user.entity.UserEntity;
 import com.commercecore.user.enums.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
