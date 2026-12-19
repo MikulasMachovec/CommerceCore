@@ -38,26 +38,46 @@ class ProductRepositoryTest {
     @Autowired
     private ProductRepository productRepository;
 
+
+    private ProductEntity createProduct(
+            String name,
+            String sku,
+            ProductStatus status,
+            BigDecimal price
+    ) {
+
+        // 1. Create a ProductEntity
+        ProductEntity productEntity = new ProductEntity();
+
+        // 2. Set name and SKU
+        productEntity.setName(name);
+        productEntity.setSku(sku);
+
+        // 3. Assign valid default price and currency
+        productEntity.setPrice(price);
+        productEntity.setCurrency("EUR");
+
+        // 4. Set initial stock quantity
+        productEntity.setStockQuantity(1);
+
+        // 5. Set status
+        productEntity.setStatus(status);
+        // 6. Return the entity
+        return productEntity;
+    }
+
+
     @Test
     void shouldSaveAndFindProductBySku() {
 
         // Arrange
 
         // 1. Create a ProductEntity
-        ProductEntity product = new ProductEntity();
-        // 2. Set required fields:
-        //    name = "Gaming Laptop"
-        //    sku = "LAPTOP-001"
-        //    price = BigDecimal("1299.99")
-        //    currency = "EUR"
-        //    stockQuantity = 10
-        //    status = ACTIVE
-        product.setName("Gaming Laptop");
-        product.setSku("LAPTOP-001");
-        product.setPrice(BigDecimal.valueOf(1299.99));
-        product.setCurrency("EUR");
-        product.setStockQuantity(10);
-        product.setStatus(ProductStatus.ACTIVE);
+        ProductEntity product = createProduct(
+                "Gaming Laptop",
+                "LAPTOP-001",
+                ProductStatus.ACTIVE,
+                BigDecimal.valueOf(1299.99));
 
         // Act
 
@@ -93,25 +113,21 @@ class ProductRepositoryTest {
         // 1. Create first ProductEntity
         //    SKU = "LAPTOP-001"
         //    Set all required fields
-        ProductEntity firstProduct = new ProductEntity();
-        firstProduct.setName("Gaming Laptop");
-        firstProduct.setSku("LAPTOP-001");
-        firstProduct.setPrice(BigDecimal.valueOf(1299.99));
-        firstProduct.setCurrency("EUR");
-        firstProduct.setStockQuantity(10);
-        firstProduct.setStatus(ProductStatus.ACTIVE);
+        ProductEntity firstProduct = createProduct(
+                "Gaming Laptop",
+                "LAPTOP-001",
+                ProductStatus.ACTIVE,
+                BigDecimal.valueOf(1299.99));
 
         // 2. Create second ProductEntity
         //    SKU = "LAPTOP-001"
         //    Use a different name
         //    Set all required fields
-        ProductEntity secondProduct = new ProductEntity();
-        secondProduct.setName("Office Laptop");
-        secondProduct.setSku("LAPTOP-001");
-        secondProduct.setPrice(BigDecimal.valueOf(1200.00));
-        secondProduct.setCurrency("EUR");
-        secondProduct.setStockQuantity(10);
-        secondProduct.setStatus(ProductStatus.ACTIVE);
+        ProductEntity secondProduct = createProduct(
+                "Office Laptop",
+                "LAPTOP-001",
+                ProductStatus.ACTIVE,
+                BigDecimal.valueOf(1200.00));
 
         // Act
 
@@ -136,31 +152,25 @@ class ProductRepositoryTest {
         // 1. Create three ProductEntity objects:
 
         //    - Gaming Laptop: ACTIVE, SKU LAPTOP-001
-        ProductEntity gamingLaptop = new ProductEntity();
-        gamingLaptop.setName("Gaming Laptop");
-        gamingLaptop.setSku("LAPTOP-001");
-        gamingLaptop.setPrice(BigDecimal.valueOf(1299.99));
-        gamingLaptop.setCurrency("EUR");
-        gamingLaptop.setStockQuantity(1);
-        gamingLaptop.setStatus(ProductStatus.ACTIVE);
+        ProductEntity gamingLaptop = createProduct(
+                "Gaming Laptop",
+                "LAPTOP-001",
+                ProductStatus.ACTIVE,
+                BigDecimal.valueOf(1299.99));
 
         //    - Office Laptop: INACTIVE, SKU LAPTOP-002
-        ProductEntity officeLaptop = new ProductEntity();
-        officeLaptop.setName("Office Laptop");
-        officeLaptop.setSku("LAPTOP-002");
-        officeLaptop.setPrice(BigDecimal.valueOf(1000.00));
-        officeLaptop.setCurrency("EUR");
-        officeLaptop.setStockQuantity(1);
-        officeLaptop.setStatus(ProductStatus.INACTIVE);
+        ProductEntity officeLaptop = createProduct(
+                "Office Laptop",
+                "LAPTOP-002",
+                ProductStatus.INACTIVE,
+                BigDecimal.valueOf(1200.00));
 
         //    - Gaming Mouse: ACTIVE, SKU MOUSE-001
-        ProductEntity gamingMouse = new ProductEntity();
-        gamingMouse.setName("Gaming Mouse");
-        gamingMouse.setSku("MOUSE-001");
-        gamingMouse.setPrice(BigDecimal.valueOf(32.99));
-        gamingMouse.setCurrency("EUR");
-        gamingMouse.setStockQuantity(1);
-        gamingMouse.setStatus(ProductStatus.ACTIVE);
+        ProductEntity gamingMouse = createProduct(
+                "Gaming Mouse",
+                "MOUSE-001",
+                ProductStatus.ACTIVE,
+                BigDecimal.valueOf(32.99));
         //
         //    Set all required fields and use valid prices.
 
