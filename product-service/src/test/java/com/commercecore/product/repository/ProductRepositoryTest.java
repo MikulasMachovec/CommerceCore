@@ -14,8 +14,6 @@ import org.testcontainers.mysql.MySQLContainer;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
