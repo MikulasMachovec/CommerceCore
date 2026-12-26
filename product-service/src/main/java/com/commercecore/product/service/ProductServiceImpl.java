@@ -5,6 +5,7 @@ import com.commercecore.product.dto.ProductResponse;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
 import com.commercecore.product.exception.DuplicateSkuException;
+import com.commercecore.product.exception.ProductNotFoundException;
 import com.commercecore.product.mapper.ProductMapper;
 import com.commercecore.product.repository.ProductRepository;
 import com.commercecore.product.service.interfaces.ProductService;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -60,5 +62,19 @@ public class ProductServiceImpl implements ProductService {
 
         // 8. Return ProductResponse
         return productMapper.toResponse(savedProduct);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductResponse getProductById(UUID productId) {
+
+        ProductEntity product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
+
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            throw new ProductNotFoundException(productId);
+        }
+
+        return productMapper.toResponse(product);
     }
 }

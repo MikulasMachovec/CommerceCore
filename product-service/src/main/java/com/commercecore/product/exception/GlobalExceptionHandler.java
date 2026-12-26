@@ -132,5 +132,23 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(problemDetail);
     }
+
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleProductNotFound(
+            ProductNotFoundException ex
+    ) {
+
+        // 1. Create ProblemDetail with HttpStatus.NOT_FOUND
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        // 2. Set title to "Product not found"
+        problemDetail.setTitle("Product not found");
+        // 3. Set a safe detail message
+        //    Avoid revealing whether the product is INACTIVE
+        problemDetail.setDetail("The requested product could not be found.");
+        // 4. Return ResponseEntity with HTTP 404
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(problemDetail);
+    }
 }
 

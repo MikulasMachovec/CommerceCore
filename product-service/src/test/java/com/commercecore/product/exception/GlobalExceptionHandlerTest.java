@@ -70,4 +70,89 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().getDetail())
                 .doesNotContain("Duplicate entry");
     }
+
+    @Test
+    void shouldReturnInternalServerErrorForPriceConstraint() {
+
+        // Arrange
+
+        // 1. Create SQLException representing a price
+        //    constraint violation
+        SQLException sqlException = new SQLException(
+                "Check constraint 'chk_products_price' is violated",
+                "HY000",
+                3819
+        );
+
+        // 2. Create Hibernate ConstraintViolationException
+        //    with constraintName = "chk_products_price"
+        ConstraintViolationException hibernateException =
+                new ConstraintViolationException(
+                        "Could not insert product",
+                        sqlException,
+                        "chk_products_price"
+                );
+        // 3. Wrap it in DataIntegrityViolationException
+        DataIntegrityViolationException springException =
+                new DataIntegrityViolationException(
+                        "Database constraint violation",
+                        hibernateException
+                );
+
+        // Act
+
+        // 4. Call handler.handleDataIntegrityViolation(...)
+        ResponseEntity<ProblemDetail> response = handler.handleDataIntegrityViolation(springException);
+        // Assert
+
+        // 5. Verify HTTP status = 500
+        assertThat(response.getStatusCode())
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+
+        // 6. Verify title = "Database operation failed"
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getTitle())
+                .isEqualTo("Database operation failed");
+
+        // 7. Verify response detail contains only
+        //    the generic, safe error message
+        assertThat(response.getBody().getDetail())
+                .doesNotContain("Check constraint");
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorForUnknownDatabaseError() {
+
+        // Arrange
+
+        // 1. Create DataIntegrityViolationException directly
+        //    with message "Internal database details"
+
+        DataIntegrityViolationException springException =
+                new DataIntegrityViolationException(
+                        "Internal database details"
+                );
+
+        // Act
+
+        // 2. Call handler.handleDataIntegrityViolation(...)
+        ResponseEntity<ProblemDetail> response = handler.handleDataIntegrityViolation(springException);
+        // Assert
+
+        // 3. Verify HTTP status = 500
+        assertThat(response.getStatusCode())
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        // 4. Verify the response doesn't expose
+        //    "Internal database details"
+        assertThat(response.getBody()).isNotNull();
+
+        assertThat(response.getBody().getTitle())
+                .isEqualTo("Database operation failed");
+
+        assertThat(response.getBody().getDetail())
+                .isEqualTo("An unexpected database error occurred.");
+
+        assertThat(response.getBody().getDetail())
+                .doesNotContain("Internal database details");
+    }
 }
