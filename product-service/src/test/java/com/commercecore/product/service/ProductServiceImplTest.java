@@ -2,6 +2,7 @@ package com.commercecore.product.service;
 
 
 import com.commercecore.product.dto.CreateProductRequest;
+import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
@@ -15,12 +16,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -112,7 +115,6 @@ class ProductServiceImplTest {
         verify(productRepository, times(1))
                 .saveAndFlush(captor.capture());
     }
-
 
     @Test
     void shouldRejectDuplicateSku() {
@@ -270,5 +272,139 @@ class ProductServiceImplTest {
         verifyNoInteractions(productMapper);
     }
 
+    @Test
+    void shouldReturnPaginatedActiveProducts() {
+
+        // Arrange
+
+        // 1. Create two ACTIVE ProductEntity objects
+        UUID firstProductId = UUID.randomUUID();
+
+        ProductEntity firstProduct = new ProductEntity();
+        firstProduct.setId(firstProductId);
+        firstProduct.setStatus(ProductStatus.ACTIVE);
+        firstProduct.setName("Active Laptop");
+        firstProduct.setSku("LAPTOP-001");
+        firstProduct.setPrice(BigDecimal.valueOf(1000.00));
+        firstProduct.setCurrency("EUR");
+        firstProduct.setStockQuantity(1);
+
+        UUID secondProductId = UUID.randomUUID();
+        ProductEntity secondProduct = new ProductEntity();
+        secondProduct.setId(secondProductId);
+        secondProduct.setStatus(ProductStatus.ACTIVE);
+        secondProduct.setName("Active Mouse");
+        secondProduct.setSku("MOUSE-001");
+        secondProduct.setPrice(BigDecimal.valueOf(100.00));
+        secondProduct.setCurrency("EUR");
+        secondProduct.setStockQuantity(1);
+        // 2. Create matching ProductResponse objects
+
+        ProductResponse firstExpectedResponse  = new ProductResponse(
+                firstProductId,
+                "Active Laptop",
+                null,
+                "LAPTOP-001",
+                new BigDecimal("1000.00"),
+                "EUR",
+                1,
+                ProductStatus.ACTIVE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        ProductResponse secondExpectedResponse  = new ProductResponse(
+                secondProductId,
+                "Active Mouse",
+                null,
+                "MOUSE-001",
+                new BigDecimal("100.00"),
+                "EUR",
+                1,
+                ProductStatus.ACTIVE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        // 3. Create Pageable:
+        //    PageRequest.of(0, 10, Sort.by("name").ascending())
+        Pageable pageable = PageRequest.of(
+                0,
+                10,
+                Sort.by("name").ascending());
+
+        // 4. Create Page<ProductEntity>:
+        //    new PageImpl<>(List.of(product1, product2),
+        //                   pageable, 2)
+        Page<ProductEntity> productPage = new PageImpl<>(List.of(firstProduct, secondProduct), pageable, 2);
+
+        // 5. Mock repository.findAllByStatus(ACTIVE, pageable)
+        //    to return the Page<ProductEntity>
+        when(productRepository.findAllByStatus(ProductStatus.ACTIVE, pageable))
+                .thenReturn(productPage);
+
+        // 6. Mock mapper.toResponse(...) for both products
+        when(productMapper.toResponse(firstProduct)).thenReturn(firstExpectedResponse);
+        when(productMapper.toResponse(secondProduct)).thenReturn(secondExpectedResponse);
+        // Act
+
+        // 7. Call productService.getActiveProducts(0, 10)
+        PagedProductResponse result = productService.getActiveProducts(0, 10);
+        // Assert
+
+        // 8. Verify content contains both expected responses
+        assertThat(result.content())
+                .containsExactly(firstExpectedResponse, secondExpectedResponse);
+        // 9. Verify:
+        //    page = 0
+        //    size = 10
+        //    totalElements = 2
+        //    totalPages = 1
+        assertThat(result.page()).isEqualTo(0);
+        assertThat(result.size()).isEqualTo(10);
+        assertThat(result.totalElements()).isEqualTo(2);
+        assertThat(result.totalPages()).isEqualTo(1);
+
+        // 10. Verify repository was called with ACTIVE status
+
+        verify(productRepository)
+                .findAllByStatus(ProductStatus.ACTIVE, pageable);
+
+        verify(productMapper).toResponse(firstProduct);
+        verify(productMapper).toResponse(secondProduct);
+    }
+
+    @Test
+    void shouldRejectNegativePage() {
+
+        // 1. Call getActiveProducts(-1, 10)
+        // 2. Assert InvalidPaginationException is thrown
+        assertThatThrownBy(() ->
+                productService.getActiveProducts(-1, 10))
+                .isInstanceOf(IllegalArgumentException.class);
+        // 3. Verify no interactions with repository or mapper
+        verifyNoInteractions(productRepository);
+        verify(productMapper, never()).toResponse(any());
+    }
+
+    @Test
+    void shouldRejectInvalidPageSize() {
+
+        // 1. Test size = 0
+        // 2. Test size = 101
+        // 3. Assert InvalidPaginationException for both
+        assertThatThrownBy(() ->
+                productService.getActiveProducts(0, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Size must be between 1 and 100");
+
+        assertThatThrownBy(() ->
+                productService.getActiveProducts(0, 101))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Size must be between 1 and 100");;
+        // 4. Verify no interactions with repository or mapper
+        verifyNoInteractions(productRepository);
+        verify(productMapper, never()).toResponse(any());
+    }
 }
 
