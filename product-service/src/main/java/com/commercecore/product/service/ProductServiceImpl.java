@@ -1,6 +1,7 @@
 package com.commercecore.product.service;
 
 import com.commercecore.product.dto.CreateProductRequest;
+import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
@@ -10,9 +11,14 @@ import com.commercecore.product.mapper.ProductMapper;
 import com.commercecore.product.repository.ProductRepository;
 import com.commercecore.product.service.interfaces.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -76,5 +82,41 @@ public class ProductServiceImpl implements ProductService {
         }
 
         return productMapper.toResponse(product);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedProductResponse getActiveProducts(int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must be greater than or equal to 0");
+        }
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("name").ascending()
+        );
+
+        Page<ProductEntity> productsPage  = productRepository.findAllByStatus(
+                ProductStatus.ACTIVE,
+                pageable
+        );
+
+        Page<ProductResponse> responsePage =
+                productsPage.map(productMapper::toResponse);
+
+        List<ProductResponse> productResponseList = responsePage.getContent();
+
+        return new PagedProductResponse(
+                productResponseList,
+                responsePage.getNumber(),
+                responsePage.getSize(),
+                responsePage.getTotalElements(),
+                responsePage.getTotalPages()
+        );
     }
 }

@@ -2,6 +2,7 @@ package com.commercecore.gateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -22,11 +23,15 @@ public class GatewaySecurityConfig {
                 .cors(Customizer.withDefaults())
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(HttpMethod.GET,
+                                "/products",
+                                "/products/**").permitAll()
                         .pathMatchers(
                                 "/auth/**",
                                 "/actuator/health",
                                 "/swagger-ui/**"
                         ).permitAll()
+
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

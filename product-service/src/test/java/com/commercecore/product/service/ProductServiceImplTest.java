@@ -6,6 +6,7 @@ import com.commercecore.product.dto.ProductResponse;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
 import com.commercecore.product.exception.DuplicateSkuException;
+import com.commercecore.product.exception.ProductNotFoundException;
 import com.commercecore.product.mapper.ProductMapper;
 import com.commercecore.product.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
@@ -151,7 +153,122 @@ class ProductServiceImplTest {
         verify(productMapper, times(0)).toResponse(any());
     }
 
+    @Test
+    void shouldReturnActiveProductById() {
 
+        // Arrange
+
+        // 1. Generate a UUID for the product
+        UUID productId = UUID.randomUUID();
+        // 2. Create ProductEntity
+        //    - Set ID to generated UUID
+        //    - Set status to ACTIVE
+        //    - Set name, SKU, price, currency, stock
+        ProductEntity product = new ProductEntity();
+        product.setId(productId);
+        product.setStatus(ProductStatus.ACTIVE);
+        product.setName("Test Laptop");
+        product.setSku("laptop-001");
+        product.setPrice(BigDecimal.valueOf(1399.99));
+        product.setCurrency("EUR");
+        product.setStockQuantity(1);
+
+        // 3. Create expected ProductResponse
+        //    containing the same product information
+        ProductResponse expectedResponse  = new ProductResponse(
+                productId,
+                "Test Laptop",
+                null,
+                "LAPTOP-001",
+                BigDecimal.valueOf(1399.99),
+                "EUR",
+                1,ProductStatus.ACTIVE,
+                LocalDateTime.now(),
+                LocalDateTime.now()
+        );
+
+        // 4. Mock productRepository.findById(productId)
+        //    to return Optional.of(product)
+        when(productRepository.findById(productId))
+                .thenReturn(Optional.of(product));
+
+        // 5. Mock productMapper.toResponse(product)
+        //    to return expectedResponse
+        when(productMapper.toResponse(product))
+                .thenReturn(expectedResponse);
+        // Act
+
+        // 6. Call productService.getProductById(productId)
+        ProductResponse result = productService.getProductById(productId);
+        // Assert
+
+        // 7. Verify returned ProductResponse matches expectedResponse
+        assertThat(result).isEqualTo(expectedResponse);
+
+        // 8. Verify repository.findById(productId) was called
+        verify(productRepository, times(1)).findById(productId);
+        // 9. Verify productMapper.toResponse(product) was called
+        verify(productMapper, times(1)).toResponse(product);
+    }
+
+    @Test
+    void shouldThrowWhenProductDoesNotExist() {
+
+        // Arrange
+
+        // 1. Generate a random UUID
+        UUID productId = UUID.randomUUID();
+        // 2. Mock findById(productId)
+        //    to return Optional.empty()
+        when(productRepository.findById(productId))
+                .thenReturn(Optional.empty());
+        // Act & Assert
+
+        // 3. Call getProductById(productId)
+        //    inside assertThatThrownBy(...)
+        assertThatThrownBy(() ->
+                productService.getProductById(productId))
+                .isInstanceOf(ProductNotFoundException.class);
+        // 4. Verify ProductNotFoundException is thrown
+        verify(productRepository, times(1)).findById(productId);
+        // 5. Verify productMapper.toResponse(...)
+        //    was never called
+        verify(productMapper, never()).toResponse(any());
+    }
+
+    @Test
+    void shouldThrowWhenProductIsInactive() {
+
+        // Arrange
+
+        // 1. Generate product UUID
+        UUID productId = UUID.randomUUID();
+        // 2. Create ProductEntity with status INACTIVE
+        ProductEntity product = new ProductEntity();
+        product.setId(productId);
+        product.setStatus(ProductStatus.INACTIVE);
+        product.setName("Inactive Laptop");
+        product.setSku("laptop-001");
+        product.setPrice(BigDecimal.valueOf(1000.00));
+        product.setCurrency("EUR");
+        product.setStockQuantity(1);
+
+        // 3. Mock repository.findById(productId)
+        //    to return Optional.of(product)
+        when(productRepository.findById(productId))
+                .thenReturn(Optional.of(product));
+
+        // Act & Assert
+
+        // 4. Call getProductById(productId)
+        assertThatThrownBy(() ->
+                productService.getProductById(productId))
+                .isInstanceOf(ProductNotFoundException.class);
+        // 5. Verify ProductNotFoundException is thrown
+        verify(productRepository, times(1)).findById(productId);
+        // 6. Verify mapper was never called
+        verifyNoInteractions(productMapper);
+    }
 
 }
 

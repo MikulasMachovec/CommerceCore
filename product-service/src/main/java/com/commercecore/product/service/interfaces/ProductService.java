@@ -1,6 +1,7 @@
 package com.commercecore.product.service.interfaces;
 
 import com.commercecore.product.dto.CreateProductRequest;
+import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
 
 import java.util.UUID;
@@ -12,4 +13,5 @@ public interface ProductService {
     ProductResponse createProduct(CreateProductRequest request);
 
     ProductResponse getProductById(UUID productId);
+    PagedProductResponse getActiveProducts(int page, int size);
 }

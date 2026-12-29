@@ -1,6 +1,7 @@
 package com.commercecore.product.controller;
 
 import com.commercecore.product.dto.CreateProductRequest;
+import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
 import com.commercecore.product.service.interfaces.ProductService;
 import jakarta.validation.Valid;
@@ -33,6 +34,7 @@ public class ProductController {
                 .body(productResponse);
         // 4. Include the created product in the response body
     }
+
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponse> getProduct(
             @PathVariable UUID id
@@ -42,4 +44,13 @@ public class ProductController {
                 .status(HttpStatus.OK)
                 .body(productResponse);
     }
+
+    @GetMapping
+    public ResponseEntity<PagedProductResponse> getProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+            ) {
+        PagedProductResponse productResponse = productService.getActiveProducts(page, size);
+        return ResponseEntity.ok(productResponse);
+    };
 }

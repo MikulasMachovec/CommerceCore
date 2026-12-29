@@ -150,5 +150,23 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.NOT_FOUND)
                 .body(problemDetail);
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidPagination(
+            IllegalArgumentException ex
+    ) {
+
+        // 1. Create ProblemDetail with 400 Bad Request
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        // 2. Set title to "Invalid request parameters"
+        problemDetail.setTitle("Invalid request parameters");
+        // 3. Set a safe detail message
+        //    Avoid exposing arbitrary exception messages
+        problemDetail.setDetail("Invalid request parameters");
+        // 4. Return ResponseEntity with HTTP 400
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(problemDetail);
+    }
 }
 
