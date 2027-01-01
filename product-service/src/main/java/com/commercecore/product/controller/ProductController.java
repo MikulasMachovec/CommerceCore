@@ -3,6 +3,7 @@ package com.commercecore.product.controller;
 import com.commercecore.product.dto.CreateProductRequest;
 import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
+import com.commercecore.product.dto.UpdateProductRequest;
 import com.commercecore.product.service.interfaces.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -53,4 +54,16 @@ public class ProductController {
         PagedProductResponse productResponse = productService.getActiveProducts(page, size);
         return ResponseEntity.ok(productResponse);
     };
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponse> updateProduct(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateProductRequest request
+    ) {
+
+        // 1. Call productService.updateProduct(id, request)
+        ProductResponse response = productService.updateProduct(id, request);
+        // 2. Return 200 OK with updated ProductResponse
+        return ResponseEntity.ok(response);
+    }
 }

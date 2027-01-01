@@ -3,6 +3,7 @@ package com.commercecore.product.service;
 import com.commercecore.product.dto.CreateProductRequest;
 import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
+import com.commercecore.product.dto.UpdateProductRequest;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
 import com.commercecore.product.exception.DuplicateSkuException;
@@ -31,7 +32,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public ProductResponse createProduct(CreateProductRequest request) {
+    public ProductResponse createProduct(
+            CreateProductRequest request
+    ) {
         // 1. Normalize the SKU
         //    - trim whitespace
         //    - convert to uppercase using Locale.ROOT
@@ -71,8 +74,62 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
+    public ProductResponse updateProduct(
+            UUID productId,
+            UpdateProductRequest request
+    ) {
+        // 1. Retrieve the product using repository.findById(productId)
+        //    If missing, throw ProductNotFoundException
+        //    Do NOT filter by ACTIVE status
+        ProductEntity product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
+
+        // 2. Normalize the requested SKU:
+        //    trim()
+        //    toUpperCase(Locale.ROOT)
+        String normalizedSKU = request.sku()
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        // 3. Check whether another product already uses the SKU
+        //    If yes, throw DuplicateSkuException
+        //    If this product already owns the SKU, allow it
+        if (!normalizedSKU.equals(product.getSku())) {
+            if (productRepository.existsBySku(normalizedSKU)) {
+                throw new DuplicateSkuException();
+            }
+        }
+
+        // 4. Update editable entity fields:
+        //    name = trimmed name
+        //    description = trimmed, or null
+        //    sku = normalized SKU
+        //    price = requested price
+        product.setName(request.name().trim());
+
+        if (request.description() != null) {
+            product.setDescription(request.description().trim());
+        }
+
+        product.setSku(normalizedSKU);
+        product.setPrice(request.price());
+
+        // 5. Persist the changes
+        //    Consider saveAndFlush(...) for detecting DB constraints
+        ProductEntity savedProduct = productRepository.saveAndFlush(product);
+
+        // 6. Convert saved entity to ProductResponse
+        // 7. Return response
+        return productMapper.toResponse(savedProduct);
+
+    }
+
+    @Override
     @Transactional(readOnly = true)
-    public ProductResponse getProductById(UUID productId) {
+    public ProductResponse getProductById(
+            UUID productId
+    ) {
 
         ProductEntity product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));

@@ -4,6 +4,7 @@ package com.commercecore.product.service;
 import com.commercecore.product.dto.CreateProductRequest;
 import com.commercecore.product.dto.PagedProductResponse;
 import com.commercecore.product.dto.ProductResponse;
+import com.commercecore.product.dto.UpdateProductRequest;
 import com.commercecore.product.entity.ProductEntity;
 import com.commercecore.product.enums.ProductStatus;
 import com.commercecore.product.exception.DuplicateSkuException;
@@ -405,6 +406,111 @@ class ProductServiceImplTest {
         // 4. Verify no interactions with repository or mapper
         verifyNoInteractions(productRepository);
         verify(productMapper, never()).toResponse(any());
+    }
+
+    @Test
+    void shouldUpdateProductSuccessfully() {
+
+        // Arrange
+
+        // 1. Generate a UUID for the existing product
+        UUID productId = UUID.randomUUID();
+        // 2. Create ProductEntity with:
+        //    name = "Old Laptop"
+        //    sku = "LAPTOP-001"
+        //    price = 1000.00
+        //    description = "Old description"
+        //    stockQuantity = 15
+        //    status = ACTIVE
+        ProductEntity existingProduct = new ProductEntity();
+        existingProduct.setId(productId);
+        existingProduct.setStatus(ProductStatus.ACTIVE);
+        existingProduct.setName("Old Laptop");
+        existingProduct.setDescription("Old description");
+        existingProduct.setSku("LAPTOP-001");
+        existingProduct.setPrice(BigDecimal.valueOf(1000.00));
+        existingProduct.setCurrency("EUR");
+        existingProduct.setStockQuantity(15);
+
+        // 3. Create UpdateProductRequest with:
+        //    name = "Updated Laptop"
+        //    sku = "LAPTOP-002"
+        //    price = 1299.99
+        //    description = "Updated description"
+        UpdateProductRequest updateProductRequest = new UpdateProductRequest(
+                "Updated Laptop",
+               "Updated description",
+               "LAPTOP-002",
+                BigDecimal.valueOf(1299.99)
+        );
+
+        ProductResponse expectedResponse = new ProductResponse(
+                productId,
+                "Updated Laptop",
+                "Updated description",
+                "LAPTOP-002",
+                new BigDecimal("1299.99"),
+                "EUR",
+                15,
+                ProductStatus.ACTIVE,
+                null,
+                null
+        );
+
+        // 4. Mock repository.findById(productId)
+        //    to return Optional.of(existingProduct)
+        when(productRepository.findById(productId))
+                .thenReturn(Optional.of(existingProduct));
+
+        // 5. Mock repository.existsBySku("LAPTOP-002")
+        //    to return false
+        when(productRepository.existsBySku("LAPTOP-002"))
+                .thenReturn(false);
+
+        // 6. Mock repository.saveAndFlush(...)
+        //    to return the entity passed to it
+        when(productRepository.saveAndFlush(any(ProductEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // 7. Mock productMapper.toResponse(...)
+        //    to return an expected ProductResponse
+        when(productMapper.toResponse(existingProduct))
+                .thenReturn(expectedResponse);
+        // Act
+
+        // 8. Call productService.updateProduct(productId, request)
+        ProductResponse result = productService.updateProduct(productId, updateProductRequest);
+        // Assert
+
+        ArgumentCaptor<ProductEntity> productCaptor =
+                ArgumentCaptor.forClass(ProductEntity.class);
+
+        verify(productRepository).saveAndFlush(productCaptor.capture());
+
+        ProductEntity savedProduct = productCaptor.getValue();
+
+        // Verify changed fields
+        assertThat(savedProduct.getName()).isEqualTo("Updated Laptop");
+        assertThat(savedProduct.getDescription()).isEqualTo("Updated description");
+        assertThat(savedProduct.getSku()).isEqualTo("LAPTOP-002");
+        assertThat(savedProduct.getPrice())
+                .isEqualByComparingTo("1299.99");
+
+        // Verify unchanged fields
+        assertThat(savedProduct.getStockQuantity()).isEqualTo(15);
+        assertThat(savedProduct.getStatus()).isEqualTo(ProductStatus.ACTIVE);
+        assertThat(savedProduct.getCurrency()).isEqualTo("EUR");
+
+        // 11. Verify returned ProductResponse
+        // 12. Verify repository interactions
+        verify(productRepository).findById(productId);
+
+        verify(productRepository).existsBySku("LAPTOP-002");
+
+        verify(productMapper).toResponse(existingProduct);
+
+
+
     }
 }
 
